@@ -1138,15 +1138,30 @@
                 cancelCurrentSleep();
             }
             const parsed = [];
-            for (const r of rows) {
-                if (!r || r.length < 2) continue;
+            for (let i = 0; i < rows.length; i++) {
+                const r = rows[i];
+                if (!r || r.length === 0) continue;
+
                 const code = String(r[0] ?? "").trim();
-                const qty = parseInt(String(r[1] ?? "").trim(), 10);
-                if (!code || isNaN(qty) || qty <= 0) continue;
+                if (!code) continue;
+
+                const qtyRaw = r.length >= 2 ? String(r[1] ?? "").trim() : "";
+                let qty = 1;
+
+                if (qtyRaw !== "") {
+                    // Bỏ qua dòng tiêu đề nếu cột 2 là chữ (không phải số nguyên âm/dương)
+                    if (!/^-?\d+(\.0+)?$/.test(qtyRaw)) continue;
+                    qty = Math.abs(parseInt(qtyRaw, 10));
+                    if (qty <= 0) continue; // Bỏ qua dòng có số lượng = 0
+                } else if (i === 0 && /^(m[ãa]\s*(s[ảa]n\s*ph[ẩa]m|v[ạa]ch|h[àa]ng|sp)|ma_vach|barcode|sku|code)$/i.test(code)) {
+                    // Tự bỏ qua dòng tiêu đề ở file chỉ có 1 cột
+                    continue;
+                }
+
                 parsed.push({ code, qty, done: 0 });
             }
             if (parsed.length === 0) {
-                alert("Không tìm thấy dữ liệu hợp lệ! Đảm bảo Cột 1 là Mã vạch, Cột 2 là Số lượng (>0).");
+                alert("Không tìm thấy dữ liệu hợp lệ! Đảm bảo Cột 1 là Mã vạch (Cột 2 là Số lượng nếu có).");
                 return;
             }
             items = parsed;
